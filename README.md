@@ -4,10 +4,11 @@ Record your daily income and expenses, see how much you have earned every week, 
 
 Built for UK self-employed workers (taxi and private-hire drivers, couriers, trades) who get paid daily and want to know where they stand before the Self Assessment deadline, not after it.
 
-There are two ways to use it:
+There are three ways to use it:
 
 - **Menu mode** (`tracker.py`): a numbered menu, standard library only.
 - **Assistant mode** (`agent.py`): ask in plain English, e.g. *"I made 280 today and spent 25 on fuel"* or *"what did I earn last Tuesday?"*
+- **Dashboard** (`dashboard.py`): a web page in your browser with your tax-year totals and a clickable list of weeks; each week shows its days.
 
 ## Features
 
@@ -86,6 +87,15 @@ Then run:
 python agent.py
 ```
 
+**Dashboard** (Version 4) needs Flask:
+
+```
+python -m pip install flask
+python dashboard.py
+```
+
+Then open `http://127.0.0.1:5000` in your browser. It runs only on your own computer and stays on while that terminal is open (Ctrl+C stops it). It uses the same functions as the menu and the assistant, so all three always show the same numbers.
+
 ## Upgrading from the JSON version
 
 Earlier versions saved to `entries.json` and `entries-costs.json`. To move that data into `tracker.db`, run this **once**. Running it twice copies everything twice.
@@ -118,11 +128,12 @@ The tax figure is an **estimate, not a tax return**. It does not include the 45%
 
 ## Roadmap
 
-- Version 4: a simple web dashboard with a clickable list of weeks
+- Monthly pages on the dashboard
+- Show each week's days in date order
 
 ## What I learned
 
-Functions with parameters and return values, `while` loops and menus, `if/elif/else`, input validation with `try/except`, lists and dictionaries, dates with `datetime` and `timedelta`, saving and loading JSON, moving the data into **SQLite** (`CREATE TABLE`, `INSERT`, `SELECT`, `DELETE ... WHERE`, `commit`), calling an AI API with `requests`, keeping secrets in `.env`, testing with `pytest`, and using Git and GitHub from the command line.
+Functions with parameters and return values, `while` loops and menus, `if/elif/else`, input validation with `try/except`, lists and dictionaries, dates with `datetime` and `timedelta`, saving and loading JSON, moving the data into **SQLite** (`CREATE TABLE`, `INSERT`, `SELECT`, `DELETE ... WHERE`, `commit`), calling an AI API with `requests`, a web dashboard with **Flask** (routes, values in the address like `/week/<int:week_number>`, simple HTML and CSS), keeping secrets in `.env`, testing with `pytest`, and using Git and GitHub from the command line.
 
 ## Author
 

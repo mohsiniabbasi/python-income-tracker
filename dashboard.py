@@ -3,10 +3,12 @@ from tracker import total_figures, tax_year, week_figures, entries
 
 app = Flask(__name__)
 
+STYLE = "<style>body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; line-height: 1.8; } h1 { color: #1f3b57; } a { color: #1a7f5a; font-weight: bold; }</style>"
+
 @app.route("/")
 def home():
     income, expenses, profit, tax = total_figures()
-    page = f"<h1>Tax year {tax_year}</h1>"
+    page = STYLE + f"<h1>Tax year {tax_year}</h1>"
     page = page + f"<p>Income £{income:.2f} | Expenses £{expenses:.2f} | Profit £{profit:.2f} | Tax (est) £{tax:.2f}</p>"
 
     weeks = []
@@ -22,7 +24,7 @@ def home():
 @app.route("/week/<int:week_number>")
 def week_page(week_number):
     income, expenses, profit = week_figures(week_number)
-    page = f"<h1>Week {week_number}</h1>"
+    page = STYLE + f"<h1>Week {week_number}</h1>"
     page = page + f"<p>Income £{income:.2f} | Expenses £{expenses:.2f} | Profit £{profit:.2f}</p>"
 
     for e in entries:
