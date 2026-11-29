@@ -19,13 +19,15 @@ There are two ways to use it:
 - Running totals for the current tax year, shown every time the menu opens
 - **Estimated tax so far**, including the higher rate above £50,270
 - Safe input: letters, empty replies or one number instead of two ask again instead of crashing
-- Entries are saved to local files, so nothing is lost when you close the program
+- **Yearly costs by chat**: tell the assistant *"my insurance cost 1200"* to save one (after a yes/no check), or ask *"what are my yearly costs?"*
+- First run of a tax year asks for your yearly costs; the next year reuses last year's names and asks only the amounts
+- Everything is stored in a local **SQLite database** (`tracker.db`), so nothing is lost when you close the program
 
 ## How the assistant works
 
 The assistant is a **grounded tool-calling agent**, not a chatbot:
 
-1. Gemini reads your question and picks **one tool**: add an entry, a day, a week, or the totals.
+1. Gemini reads your question and picks **one tool**: add an entry, a day, a week, the totals, add a yearly cost, or list yearly costs.
 2. **Python** works out the numbers from your own saved entries. The AI never does the maths.
 3. You get a one-line answer built only from that data.
 
@@ -41,6 +43,7 @@ Guardrails:
 - **Weeks follow the UK tax year** (6 April – 5 April). Week 1 starts on 6 April, and the tax year is worked out automatically from the date.
 - **April is split in two**: 1–5 April belongs to the previous tax year and 6–30 April to the new one, so the monthly list shows `2027-04 (1-5)` and `2027-04 (6-30)`.
 - **Each entry stores its tax year**, so week 28 of one year is never mixed with week 28 of the next.
+- **Storage (Version 3): SQLite.** Two tables, `entries` (date, week, tax_year, income, expenses, profit) and `costs` (tax_year, name, amount). Adding a day inserts one row instead of rewriting a whole file. Values are passed with `?` placeholders, never pasted into the SQL text. Deleting a cost matches tax year, name **and** amount, so two costs with the same name are never removed together.
 - **Tax estimate (2026–27, England)**: the Personal Allowance (£12,570) and the basic-rate band (£37,700) are spread across the weeks so far. Profit in the basic band is charged at 26% (20% Income Tax + 6% Class 4 NI). Profit above the band is charged at 42% (40% + 2%).
 
 ## How to run
@@ -83,6 +86,14 @@ Then run:
 python agent.py
 ```
 
+## Upgrading from the JSON version
+
+Earlier versions saved to `entries.json` and `entries-costs.json`. To move that data into `tracker.db`, run this **once**. Running it twice copies everything twice.
+
+```
+python copy_to_db.py
+```
+
 ## Run the tests
 
 8 tests with `pytest`. Each one runs a function on fixed data and checks it against an answer worked out by hand:
@@ -99,7 +110,7 @@ python -m pytest
 
 ## Privacy
 
-Your figures are saved in `entries.json` and `entries-costs.json` on your own computer only. Both files and your `.env` key are listed in `.gitignore`, so they are never uploaded to GitHub. In assistant mode, only your question and today's date are sent to Gemini. Your saved figures are not, because Python writes the answer.
+Your figures are saved in `tracker.db` on your own computer only. The database and your `.env` key are listed in `.gitignore`, so they are never uploaded to GitHub. In assistant mode, only your question and today's date are sent to Gemini. Your saved figures are not, because Python writes the answer.
 
 ## Limitations
 
@@ -107,14 +118,11 @@ The tax figure is an **estimate, not a tax return**. It does not include the 45%
 
 ## Roadmap
 
-- First run of a tax year: ask for yearly costs, then reuse last year's names next year
-- Let the assistant add and list yearly costs
-- Version 3: SQLite database instead of JSON files
 - Version 4: a simple web dashboard with a clickable list of weeks
 
 ## What I learned
 
-Functions with parameters and return values, `while` loops and menus, `if/elif/else`, input validation with `try/except`, lists and dictionaries, dates with `datetime` and `timedelta`, saving and loading JSON, calling an AI API with `requests`, keeping secrets in `.env`, testing with `pytest`, and using Git and GitHub from the command line.
+Functions with parameters and return values, `while` loops and menus, `if/elif/else`, input validation with `try/except`, lists and dictionaries, dates with `datetime` and `timedelta`, saving and loading JSON, moving the data into **SQLite** (`CREATE TABLE`, `INSERT`, `SELECT`, `DELETE ... WHERE`, `commit`), calling an AI API with `requests`, keeping secrets in `.env`, testing with `pytest`, and using Git and GitHub from the command line.
 
 ## Author
 
