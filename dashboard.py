@@ -1,11 +1,27 @@
 from flask import Flask
-from tracker import total_figures, tax_year
+from tracker import total_figures, tax_year, week_figures, entries
 
 app = Flask(__name__)
 
 @app.route("/")
 def home():
     income, expenses, profit, tax = total_figures()
-    return f"Tax year {tax_year} so far: income £{income:.2f}, expenses £{expenses:.2f}, profit £{profit:.2f}, estimated tax £{tax:.2f}"
+    page = f"<h1>Tax year {tax_year}</h1>"
+    page = page + f"<p>Income £{income:.2f} | Expenses £{expenses:.2f} | Profit £{profit:.2f} | Tax (est) £{tax:.2f}</p>"
+
+    weeks = []
+    for e in entries:
+        if e["tax_year"] == tax_year and e["week"] not in weeks:
+            weeks.append(e["week"])
+    weeks.sort()
+
+    for w in weeks:
+        page = page + f'<a href="/week/{w}">Week {w}</a><br>'
+    return page
+
+@app.route("/week/<int:week_number>")
+def week_page(week_number):
+    income, expenses, profit = week_figures(week_number)
+    return f"Week {week_number}: income £{income:.2f}, expenses £{expenses:.2f}, profit £{profit:.2f}"
 
 app.run(debug=True)
