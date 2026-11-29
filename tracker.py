@@ -1,5 +1,4 @@
 from datetime import datetime, date, timedelta
-import json
 import sqlite3
 
 PERSONAL_ALLOWANCE = 12570
@@ -127,17 +126,15 @@ def add_entry(entry_date, income, expenses):
     profit = income - expenses
     entry = {"date": str(entry_date), "week": entry_week, "tax_year": entry_tax_year, "income": income, "expenses": expenses, "profit": profit}
     entries.append(entry)
-    f = open("entries.json", "w")
-    json.dump(entries, f, indent=2)
-    f.close()
+    db.execute("INSERT INTO entries (date, week, tax_year, income, expenses, profit) VALUES (?, ?, ?, ?, ?, ?)", (str(entry_date), entry_week, entry_tax_year, income, expenses, profit))
+    db.commit()
     return entry
 
 def add_cost(cost_name, cost_amount):
     cost = {"tax_year": tax_year, "name": cost_name, "amount": cost_amount}
     costs.append(cost)
-    f = open("entries-costs.json", "w")
-    json.dump(costs, f, indent=2)
-    f.close()
+    db.execute("INSERT INTO costs (tax_year, name, amount) VALUES (?, ?, ?)", (tax_year, cost_name, cost_amount))
+    db.commit()
     return cost
 
 def show_costs():
@@ -159,9 +156,8 @@ def delete_cost(this_year, pick):
         return
     cost = this_year[pick - 1]
     costs.remove(cost)
-    f = open("entries-costs.json", "w")
-    json.dump(costs, f, indent=2)
-    f.close()
+    db.execute("DELETE FROM costs WHERE tax_year = ? AND name = ? AND amount = ?", (cost["tax_year"], cost["name"], cost["amount"]))
+    db.commit()
     print(f"Deleted cost '{cost['name']}.")
     
 def ask_yearly_costs():
@@ -221,25 +217,18 @@ def missing_dates():
 today = datetime.now().date()
 week, tax_year = week_and_tax_year(today)
 
-try:
-
-    f = open("entries.json", "r")
-    entries = json.load(f)
-    f.close()
-except FileNotFoundError:
-    entries = []
-
-try:
-    f = open("entries-costs.json", "r")
-    costs = json.load(f)
-    f.close()
-except FileNotFoundError:
-    costs = []
-
 db = sqlite3.connect("tracker.db")
 db.execute("CREATE TABLE IF NOT EXISTS entries (date TEXT, week INTEGER, tax_year INTEGER, income REAL, expenses REAL, profit REAL)")
 db.execute("CREATE TABLE IF NOT EXISTS costs (tax_year INTEGER, name TEXT, amount REAL)")
 db.commit()
+
+entries = []
+for row in db.execute("SELECT date, week, tax_year, income, expenses, profit FROM entries"):
+    entries.append({"date": row[0], "week": row[1], "tax_year": row[2], "income": row[3], "expenses": row[4], "profit": row[5]})
+
+costs = []
+for row in db.execute("SELECT tax_year, name, amount FROM costs"):
+    costs.append({"tax_year": row[0], "name": row[1], "amount": row[2]})
 
 if __name__ == "__main__":
     ask_yearly_costs()
@@ -261,7 +250,7 @@ if __name__ == "__main__":
             entry = add_entry(today, daily_income, daily_expenses)
             print(f"Date: {today}, Week: {week}, Daily Profit: £{entry['profit']:.2f}")
             
-            print("Entries saved to entries.json")
+            print("Entry saved to the database")
             print("This week so far: ")
             show_week(week)
 
