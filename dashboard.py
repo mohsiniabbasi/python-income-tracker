@@ -22,6 +22,14 @@ def home():
 @app.route("/week/<int:week_number>")
 def week_page(week_number):
     income, expenses, profit = week_figures(week_number)
-    return f"Week {week_number}: income £{income:.2f}, expenses £{expenses:.2f}, profit £{profit:.2f}"
+    page = f"<h1>Week {week_number}</h1>"
+    page = page + f"<p>Income £{income:.2f} | Expenses £{expenses:.2f} | Profit £{profit:.2f}</p>"
+
+    for e in entries:
+        if e["tax_year"] == tax_year and e["week"] == week_number:
+            page = page + f"{e['date']}: income £{e['income']:.2f}, expenses £{e['expenses']:.2f}, profit £{e['profit']:.2f}<br>"
+
+    page = page + '<p><a href="/">Back to all weeks</a></p>'
+    return page
 
 app.run(debug=True)
