@@ -41,7 +41,7 @@ while True:
               "week N (figures for tax-year week N), "
               "day YYYY-MM-DD (figures for one date), "
               "total (totals and tax estimate for this tax year), "
-              "add followed by today's income and expenses as two numbers (for example: add 280 25). Income is money earned. Expenses are money spent or costs such as fuel, parking or food. Never add expenses to income. "
+              "add followed by today's income and expenses as two numbers (for example: add 280 25). Income is money earned. Expenses are money spent or costs such as fuel, parking or food. Never add expenses to income. Money the user paid is never income. "
               "cost followed by the cost name and the yearly amount (for example: cost insurance 1200). Yearly costs are once-a-year bills such as insurance, MOT, road tax or council licence. "
               "costs (list this tax year's yearly costs and their total). "
               "none (anything else). "
