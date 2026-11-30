@@ -217,7 +217,7 @@ def missing_dates():
 today = datetime.now().date()
 week, tax_year = week_and_tax_year(today)
 
-db = sqlite3.connect("tracker.db")
+db = sqlite3.connect("tracker.db", check_same_thread=False)
 db.execute("CREATE TABLE IF NOT EXISTS entries (date TEXT, week INTEGER, tax_year INTEGER, income REAL, expenses REAL, profit REAL)")
 db.execute("CREATE TABLE IF NOT EXISTS costs (tax_year INTEGER, name TEXT, amount REAL)")
 db.commit()
