@@ -1,5 +1,6 @@
 from datetime import datetime, date, timedelta
 import sqlite3
+import os
 
 PERSONAL_ALLOWANCE = 12570
 BASIC_RATE = 0.20
@@ -217,9 +218,10 @@ def missing_dates():
 today = datetime.now().date()
 week, tax_year = week_and_tax_year(today)
 
-db = sqlite3.connect("tracker.db", check_same_thread=False)
+db = sqlite3.connect(os.getenv("TRACKER_DB", "tracker.db"), check_same_thread=False)
 db.execute("CREATE TABLE IF NOT EXISTS entries (date TEXT, week INTEGER, tax_year INTEGER, income REAL, expenses REAL, profit REAL)")
 db.execute("CREATE TABLE IF NOT EXISTS costs (tax_year INTEGER, name TEXT, amount REAL)")
+db.execute("CREATE TABLE IF NOT EXISTS profile (name TEXT, ni_number TEXT)")
 db.commit()
 
 entries = []
