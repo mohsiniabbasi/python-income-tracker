@@ -1,6 +1,7 @@
-from flask import Flask, request, redirect
+from flask import Flask, request, redirect, jsonify
 from tracker import total_figures, tax_year, week_figures, entries, add_entry
 from datetime import date
+from agent import answer_question
 
 app = Flask(__name__)
 
@@ -8,6 +9,62 @@ STYLE = "<style>body { font-family: Arial, sans-serif; max-width: 800px; margin:
 STYLE = STYLE + "<style>table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 1px 4px rgba(0,0,0,0.1); } th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #e5e7eb; } th { background: #1f3b57; color: white; }</style>"
 STYLE = STYLE + "<style>.row { display: flex; align-items: center; gap: 10px; margin: 6px 0; } .wk { width: 70px; font-size: 14px; } .track { flex: 1; background: #e5e7eb; border-radius: 4px; height: 18px; } .bar { background: #1a7f5a; height: 18px; border-radius: 4px; } .amt { width: 70px; text-align: right; font-size: 14px; }</style>"
 STYLE = STYLE + "<style>.addform { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } input { padding: 6px; border: 1px solid #ccc; border-radius: 6px; width: 130px; } button { background: #1a7f5a; color: white; border: none; padding: 8px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; }</style>"
+
+ROBOT = """
+<style>
+#robot-btn { position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; border-radius: 50%; background: #1f3b57; font-size: 30px; padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+#chat { display: none; position: fixed; bottom: 90px; right: 20px; width: 320px; max-width: 90%; background: white; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.25); padding: 12px; }
+#messages { height: 260px; overflow-y: auto; font-size: 14px; margin-bottom: 8px; }
+.bot { background: #eef2f7; padding: 8px; border-radius: 8px; margin: 6px 0; }
+.me { background: #1a7f5a; color: white; padding: 8px; border-radius: 8px; margin: 6px 0; text-align: right; }
+#question { width: 190px; }
+.chat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+#close-btn { background: none; color: #6b7280; font-size: 18px; padding: 0 6px; }
+</style>
+<button id="robot-btn" onclick="toggleChat()">🤖</button>
+<div id="chat">
+  <div class="chat-top"><b>Assistant</b><button id="close-btn" onclick="toggleChat()">✕</button></div>
+  <div id="messages">
+    <div class="bot">Hi, I'm your assistant. This page shows your income, expenses, profit and estimated tax for this tax year, a chart of profit by week, and every week in a table. Ask me things like: what did I earn in week 34? or what are my totals?</div>
+  </div>
+  <input id="question" placeholder="Ask a question" onkeydown="if (event.key === 'Enter') sendQuestion()">
+  <button onclick="sendQuestion()">Send</button>
+</div>
+<script>
+function toggleChat() {
+  const chat = document.getElementById("chat");
+  if (chat.style.display === "block") {
+    chat.style.display = "none";
+  } else {
+    chat.style.display = "block";
+  }
+}
+
+async function sendQuestion() {
+  const box = document.getElementById("question");
+  const question = box.value;
+  if (question === "") {
+    return;
+  }
+  addMessage(question, "me");
+  box.value = "";
+  const form = new FormData();
+  form.append("question", question);
+  const response = await fetch("/ask", { method: "POST", body: form });
+  const data = await response.json();
+  addMessage(data.answer, "bot");
+}
+
+function addMessage(text, who) {
+  const div = document.createElement("div");
+  div.className = who;
+  div.textContent = text;
+  const messages = document.getElementById("messages");
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+</script>
+"""
 
 @app.route("/")
 def home():
@@ -45,6 +102,7 @@ def home():
         w_income, w_expenses, w_profit = week_figures(w)
         page = page + f'<tr><td><a href="/week/{w}">Week {w}</a></td><td>£{w_income:.2f}</td><td>£{w_expenses:.2f}</td><td>£{w_profit:.2f}</td></tr>'
     page = page + "</table>"
+    page = page + ROBOT
     return page
 
 @app.route("/week/<int:week_number>")
@@ -67,5 +125,11 @@ def add():
     expenses = float(request.form["expenses"])
     add_entry(entry_date, income, expenses)
     return redirect("/")
+
+@app.route("/ask", methods=["POST"])
+def ask():
+    question = request.form["question"]
+    answer = answer_question(question, web=True)
+    return jsonify({"answer": answer})
 
 app.run(debug=True)
