@@ -8,7 +8,27 @@ There are three ways to use it:
 
 - **Menu mode** (`tracker.py`): a numbered menu, standard library only.
 - **Assistant mode** (`agent.py`): ask in plain English, e.g. *"I made 280 today and spent 25 on fuel"* or *"what did I earn last Tuesday?"*
-- **Dashboard** (`dashboard.py`): a web page in your browser with your tax-year totals and a clickable list of weeks; each week shows its days.
+- **Dashboard** (`dashboard.py`): a web app in your browser with your totals, a weekly profit chart, forms to add entries and yearly costs, and a built-in AI assistant.
+
+![Dashboard](screenshots/home.png)
+
+*Screenshots use made-up demo data (see [Demo mode](#demo-mode)), never real figures.*
+
+## The dashboard
+
+- **Figure cards**: income, expenses, profit and estimated tax for the tax year so far
+- **Profit by week**: a bar chart built from plain HTML; the best week gets a full bar, the others are scaled to it
+- **All weeks**: a table of every week; click a week to see its days
+- **Add an entry**: a form that saves a day straight into the database
+- **Yearly costs**: a form to add insurance, MOT and so on, and a page listing them with the total
+- **Name and NI number** at the top right, read from the database, never from the code
+- **AI assistant**: click 🤖 at the bottom right and ask *"what are my totals?"* or *"what did I earn in week 23?"*. It uses the same brain as the terminal assistant.
+
+![AI assistant](screenshots/assistant.jpg)
+
+| Yearly costs page | A week's days |
+|---|---|
+| ![Yearly costs](screenshots/costs.png) | ![Week page](screenshots/week.png) |
 
 ## Features
 
@@ -28,7 +48,7 @@ There are three ways to use it:
 
 The assistant is a **grounded tool-calling agent**, not a chatbot:
 
-1. Gemini reads your question and picks **one tool**: add an entry, a day, a week, the totals, add a yearly cost, or list yearly costs.
+1. Gemini reads your question and picks **one tool**: add an entry, a day, a week, the totals, add a yearly cost, list yearly costs, or help (questions about the assistant itself).
 2. **Python** works out the numbers from your own saved entries. The AI never does the maths.
 3. You get a one-line answer built only from that data.
 
@@ -38,6 +58,9 @@ Guardrails:
 - Negative amounts are turned positive
 - Nothing is saved until you confirm with `yes`
 - If the AI's reply doesn't match a tool, it asks you again
+- In the web pop-up it only answers questions; adding is done with the forms, so nothing is ever saved without you pressing Save
+
+**One brain, two doors.** The question-answering code lives in one function, `answer_question()` in `agent.py`. The terminal assistant calls it, and the dashboard calls it through a Flask route (`/ask`) that returns JSON to a small piece of JavaScript in the page. Both always give the same answers, and the Gemini key stays on your computer; the browser never sees it.
 
 ## How it works
 
@@ -87,14 +110,30 @@ Then run:
 python agent.py
 ```
 
-**Dashboard** (Version 4) needs Flask:
+**Dashboard** needs Flask (plus the assistant setup above for the 🤖 pop-up):
 
 ```
 python -m pip install flask
 python dashboard.py
 ```
 
-Then open `http://127.0.0.1:5000` in your browser. It runs only on your own computer and stays on while that terminal is open (Ctrl+C stops it). It uses the same functions as the menu and the assistant, so all three always show the same numbers.
+Then open `http://127.0.0.1:5000` in your browser. It runs only on your own computer and stays on while that terminal is open (Ctrl+C stops it). It uses the same functions as the menu and the assistant, so all three always show the same numbers. The dashboard reads the database when it starts: if you change the data outside it, restart it.
+
+## Demo mode
+
+Try the dashboard without your own figures. This makes `demo.db` with made-up days from 6 April to yesterday (Sundays off, expenses about 25% of income), four yearly costs, and a made-up person whose NI number uses HMRC's example format (`QQ 12 34 56 C`), never a real one:
+
+```
+python make_demo_db.py
+```
+
+Then start the dashboard on it (PowerShell):
+
+```
+$env:TRACKER_DB = 'demo.db'; python dashboard.py
+```
+
+`TRACKER_DB` tells the app which database to open; without it, it opens your real `tracker.db`. The setting lasts until that terminal is closed. The script empties the demo tables first, so it is safe to run again.
 
 ## Upgrading from the JSON version
 
@@ -120,7 +159,7 @@ python -m pytest
 
 ## Privacy
 
-Your figures are saved in `tracker.db` on your own computer only. The database and your `.env` key are listed in `.gitignore`, so they are never uploaded to GitHub. In assistant mode, only your question and today's date are sent to Gemini. Your saved figures are not, because Python writes the answer.
+Your figures are saved in `tracker.db` on your own computer only. The database and your `.env` key are listed in `.gitignore`, so they are never uploaded to GitHub. In assistant mode, only your question and today's date are sent to Gemini. Your saved figures are not, because Python writes the answer. Your name and NI number are kept in the database too, never in the code. The screenshots in this README use demo data only.
 
 ## Limitations
 
@@ -128,12 +167,14 @@ The tax figure is an **estimate, not a tax return**. It does not include the 45%
 
 ## Roadmap
 
+- A settings page to enter your own name and NI number (today only the demo has one)
 - Monthly pages on the dashboard
 - Show each week's days in date order
+- Show each yearly cost by name in the web assistant's answer (today it gives the total)
 
 ## What I learned
 
-Functions with parameters and return values, `while` loops and menus, `if/elif/else`, input validation with `try/except`, lists and dictionaries, dates with `datetime` and `timedelta`, saving and loading JSON, moving the data into **SQLite** (`CREATE TABLE`, `INSERT`, `SELECT`, `DELETE ... WHERE`, `commit`), calling an AI API with `requests`, a web dashboard with **Flask** (routes, values in the address like `/week/<int:week_number>`, simple HTML and CSS), keeping secrets in `.env`, testing with `pytest`, and using Git and GitHub from the command line.
+Functions with parameters and return values, `while` loops and menus, `if/elif/else`, input validation with `try/except`, lists and dictionaries, dates with `datetime` and `timedelta`, saving and loading JSON, moving the data into **SQLite** (`CREATE TABLE`, `INSERT`, `SELECT`, `DELETE ... WHERE`, `commit`), calling an AI API with `requests`, a web dashboard with **Flask** (routes, values in the address like `/week/<int:week_number>`, HTML and CSS, forms with **GET vs POST**, `redirect`, returning **JSON** with `jsonify`), a little **JavaScript** (`fetch`, `async`/`await`) for the chat pop-up, moving shared code into one function and guarding scripts with `if __name__ == "__main__":`, a SQLite thread setting (`check_same_thread=False`), choosing a database with an environment variable, making safe demo data with `random`, keeping secrets in `.env`, testing with `pytest`, and using Git and GitHub from the command line.
 
 ## Author
 
